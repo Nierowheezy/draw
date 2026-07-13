@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "Drawing": {
+      "title": "Drawing",
+      "description": "Metadata about a drawing canvas",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "collaborators": { "type": "array" }
+      },
+      "required": ["id", "name", "ownerId", "createdAt", "updatedAt"]
+    },
+    "DrawingElement": {
+      "title": "DrawingElement",
+      "description": "An individual shape or element on the canvas",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "strokeColor": { "type": "string" },
+        "backgroundColor": { "type": "string" },
+        "fillStyle": { "type": "string" },
+        "strokeWidth": { "type": "number" },
+        "roughness": { "type": "number" },
+        "opacity": { "type": "number" },
+        "text": { "type": "string" },
+        "points": { "type": "array" },
+        "fontSize": { "type": "number" },
+        "fontFamily": { "type": "string" },
+        "textAlign": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "number" },
+        "isDeleted": { "type": "boolean" }
+      },
+      "required": ["id", "type", "x", "y", "width", "height", "updatedAt"]
+    },
+    "DrawingVersion": {
+      "title": "DrawingVersion",
+      "description": "A snapshot version of the canvas elements",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "drawingId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "label": { "type": "string" },
+        "elementsJson": { "type": "string" }
+      },
+      "required": ["id", "drawingId", "createdAt", "createdBy", "elementsJson"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public profile details of a user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "drawings/{drawingId}": {
+      "schema": "Drawing",
+      "description": "Primary drawing documents"
+    },
+    "drawings/{drawingId}/elements/{elementId}": {
+      "schema": "DrawingElement",
+      "description": "Shape elements belonging to a specific drawing"
+    },
+    "drawings/{drawingId}/versions/{versionId}": {
+      "schema": "DrawingVersion",
+      "description": "Historical snapshots of drawing states"
+    },
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles containing public info and email"
+    }
+  }
+}

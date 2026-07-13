@@ -1,0 +1,6 @@
+{
+  "name": "SketchyDraw Canvas",
+  "description": "An Excalidraw clone featuring real-time collaboration, offline editing, automated cloud backups, custom SVG/PNG exporting, and robust version history tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

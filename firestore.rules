@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function getDrawing(drawingId) {
+      return get(/databases/$(database)/documents/drawings/$(drawingId));
+    }
+
+    function hasDrawingAccess(drawingId) {
+      return isSignedIn() && (
+        getDrawing(drawingId).data.ownerId == request.auth.uid ||
+        ('collaborators' in getDrawing(drawingId).data && request.auth.uid in getDrawing(drawingId).data.collaborators)
+      );
+    }
+
+    // Entity validation helpers
+    function isValidDrawing(data) {
+      return data.keys().hasAll(['id', 'name', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.name is string
+        && data.ownerId is string
+        && data.createdAt is string
+        && data.updatedAt is string
+        && (!('collaborators' in data) || data.collaborators is list);
+    }
+
+    function isValidElement(data) {
+      return ('isDeleted' in data && data.isDeleted == true) || (
+        data.keys().hasAll(['id', 'type', 'x', 'y', 'width', 'height', 'updatedAt'])
+        && data.id is string
+        && data.type is string
+        && data.x is number
+        && data.y is number
+        && data.width is number
+        && data.height is number
+        && data.updatedAt is number
+      );
+    }
+
+    function isValidVersion(data) {
+      return data.keys().hasAll(['id', 'drawingId', 'createdAt', 'createdBy', 'elementsJson'])
+        && data.id is string
+        && data.drawingId is string
+        && data.createdAt is string
+        && data.createdBy == request.auth.uid
+        && data.elementsJson is string;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt'])
+        && data.uid == userId
+        && data.displayName is string
+        && data.email is string
+        && data.createdAt is string;
+    }
+
+    // Collection: User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn(); // Allow retrieving profile info for collaborators
+      allow list: if false; // Deny broad listing of users (prevents PII harvesting)
+      allow create, update: if isOwner(userId) && isValidUserProfile(request.resource.data, userId);
+      allow delete: if false; // Deny deletion
+    }
+
+    // Collection: Drawings
+    match /drawings/{drawingId} {
+      allow get: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        ('collaborators' in resource.data && request.auth.uid in resource.data.collaborators)
+      );
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        ('collaborators' in resource.data && request.auth.uid in resource.data.collaborators)
+      );
+      allow create: if isSignedIn() && isValidId(drawingId) && isValidDrawing(request.resource.data);
+      allow update: if isSignedIn() && isValidId(drawingId) && (
+        // Owner can do any valid update
+        (resource.data.ownerId == request.auth.uid && isValidDrawing(request.resource.data)) ||
+        // Collaborators can update if valid
+        ('collaborators' in resource.data && request.auth.uid in resource.data.collaborators && isValidDrawing(request.resource.data))
+      );
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      // Subcollection: Drawing Elements
+      match /elements/{elementId} {
+        allow read: if hasDrawingAccess(drawingId) && isValidId(elementId);
+        allow write: if hasDrawingAccess(drawingId) && isValidId(elementId) && (request.method == 'delete' || isValidElement(request.resource.data));
+      }
+
+      // Subcollection: Versions
+      match /versions/{versionId} {
+        allow read: if hasDrawingAccess(drawingId) && isValidId(versionId);
+        allow write: if hasDrawingAccess(drawingId) && isValidId(versionId) && (request.method == 'delete' || isValidVersion(request.resource.data));
+      }
+    }
+  }
+}
